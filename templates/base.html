@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MediAI — {% block title %}Dashboard{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+/* ── Overlay ── */
+.sidebar-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.5);z-index:998;
+}
+.sidebar-overlay.show{display:block;}
+
+/* ── Hamburger ── */
+.hamburger{
+  display:none;position:fixed;top:12px;left:12px;z-index:1001;
+  width:44px;height:44px;border-radius:10px;
+  background:#ffffff;border:1.5px solid #e0e0e0;
+  box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;
+  flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  padding:0;
+}
+.hamburger span{
+  display:block;width:20px;height:2px;
+  background:#222;border-radius:2px;
+  transition:all .25s ease;
+}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+
+/* ── Back button ── */
+.mobile-back{
+  display:none;position:fixed;top:12px;right:12px;z-index:1001;
+  background:#ffffff;border:1.5px solid #e0e0e0;border-radius:10px;
+  padding:8px 14px;font-size:13px;font-weight:600;color:#222;
+  cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);
+  text-decoration:none;align-items:center;gap:4px;
+}
+
+/* ── Mobile breakpoint ── */
+@media(max-width:768px){
+  .hamburger{display:flex !important;}
+  .mobile-back{display:flex !important;}
+
+  .sidebar{
+    position:fixed !important;
+    top:0 !important; left:0 !important; bottom:0 !important;
+    width:270px !important;
+    transform:translateX(-270px) !important;
+    transition:transform .3s ease !important;
+    z-index:999 !important;
+  }
+  .sidebar.open{
+    transform:translateX(0px) !important;
+  }
+
+  .main{
+    margin-left:0 !important;
+    padding:70px 1rem 1.5rem !important;
+  }
+  .grid-4,.grid-3,.grid-2{grid-template-columns:1fr !important;}
+  .page-title{font-size:1.3rem;}
+  .card{padding:1rem 1.1rem;}
+}
+
+@media(max-width:480px){
+  .page-title{font-size:1.15rem;}
+  .card-value{font-size:1.5rem;}
+  table{font-size:.76rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- Hamburger button (mobile only) -->
+<button class="hamburger" id="hamburger" aria-label="Toggle menu">
+  <span></span><span></span><span></span>
+</button>
+
+<!-- Mobile back button -->
+<a class="mobile-back" id="mobileBack" href="javascript:history.back()" aria-label="Go back">
+  &#8592; Back
+</a>
+
+<!-- Overlay -->
+<div class="sidebar-overlay" id="overlay"></div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">🩺</div>
+    <div>
+      <div class="sidebar-logo-name">MediAI</div>
+      <div class="sidebar-logo-sub">Diabetes Detection</div>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="sidebar-avatar">👤</div>
+    <div>
+      <div class="sidebar-uname">{{ username }}</div>
+      <div class="sidebar-role">Clinical User</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section">Main</div>
+    <a href="/dashboard" class="nav-link {% if request.endpoint=='dashboard' %}active{% endif %}" onclick="closeSidebar()">
+      <span class="nav-icon">🏠</span><span class="nav-label">Dashboard</span>
+    </a>
+    <a href="/analysis" class="nav-link {% if request.endpoint=='analysis' %}active{% endif %}" onclick="closeSidebar()">
+      <span class="nav-icon">🔬</span><span class="nav-label">AI Analysis</span>
+      <span class="nav-badge">AI</span>
+    </a>
+
+    <div class="nav-section">Explore</div>
+    <a href="/map" class="nav-link {% if request.endpoint=='world_map' %}active{% endif %}" onclick="closeSidebar()">
+      <span class="nav-icon">🌍</span><span class="nav-label">Global Map</span>
+    </a>
+    <a href="/visualization" class="nav-link {% if request.endpoint=='visualization' %}active{% endif %}" onclick="closeSidebar()">
+      <span class="nav-icon">📊</span><span class="nav-label">Data Visualization</span>
+    </a>
+    <a href="/info" class="nav-link {% if request.endpoint=='info' %}active{% endif %}" onclick="closeSidebar()">
+      <span class="nav-icon">📚</span><span class="nav-label">Information</span>
+    </a>
+
+    <div class="nav-section">Account</div>
+    <a href="/history" class="nav-link {% if request.endpoint=='history' %}active{% endif %}" onclick="closeSidebar()">
+      <span class="nav-icon">📜</span><span class="nav-label">History</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-stat">
+      <div class="sidebar-stat-val">79.15%</div>
+      <div class="sidebar-stat-lbl">SVM · CV Accuracy</div>
+    </div>
+    <a href="/logout" class="logout-btn">🚪 Sign Out</a>
+  </div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<main class="main">
+  {% block content %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+/* ── Sidebar toggle ── */
+const sidebar   = document.getElementById('sidebar');
+const hamburger = document.getElementById('hamburger');
+const overlay   = document.getElementById('overlay');
+
+hamburger.addEventListener('click', ()=>{
+  const open = sidebar.classList.toggle('open');
+  hamburger.classList.toggle('open', open);
+  overlay.classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+});
+
+overlay.addEventListener('click', closeSidebar);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSidebar(); });
+
+function closeSidebar(){
+  sidebar.classList.remove('open');
+  hamburger.classList.remove('open');
+  overlay.classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+/* ── Chart.js global defaults ── */
+if(typeof Chart !== 'undefined'){
+  Chart.defaults.font.family  = "'DM Sans', sans-serif";
+  Chart.defaults.font.size    = 11;
+  Chart.defaults.color        = '#8FA0B4';
+  Chart.defaults.plugins.tooltip.backgroundColor = '#1A2332';
+  Chart.defaults.plugins.tooltip.titleColor      = '#E2E8F0';
+  Chart.defaults.plugins.tooltip.bodyColor       = '#94A3B8';
+  Chart.defaults.plugins.tooltip.cornerRadius    = 10;
+  Chart.defaults.plugins.tooltip.padding         = 10;
+  Chart.defaults.animation.duration              = 600;
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
